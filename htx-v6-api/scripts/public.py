@@ -1,4 +1,4 @@
-"""Call the adjacent HTX V6 public MCP over stdio. Network requires --fetch."""
+"""Call the bundled HTX V6 public MCP over stdio. Network requires --fetch."""
 import argparse
 import hashlib
 import json
@@ -6,14 +6,18 @@ from pathlib import Path
 import subprocess
 import sys
 
-SERVER = Path(__file__).resolve().parents[4] / "server.py"
-PIN = "69861bd6f543bb7b37ee36d01c8132a0189cff7dd3c9394dc1a06fa0af0d2fc0"
+SERVER = Path(__file__).resolve().with_name("server.py")
+PIN = "7228ee5841b64c4fde028d5ec6ffca8f1b9cb3e5d2bc6e1bc3adadde58a20d1a"
 TOOLS = "catalog time instrument ticker books candles trades funding_rate funding_history open_interest mark_price price_limit".split()
 
 
 def run(name, args):
-    if not SERVER.is_file() or hashlib.sha256(SERVER.read_bytes()).hexdigest() != PIN:
-        raise SystemExit("项目 MCP 缺失或版本变化。请先核对源码和工具定义，未执行请求。")
+    try:
+        source = SERVER.read_bytes().replace(b"\r\n", b"\n")
+    except OSError:
+        raise SystemExit("无法读取内置 scripts/server.py，请完整安装 htx-v6-api 目录。")
+    if SERVER.is_symlink() or hashlib.sha256(source).hexdigest() != PIN:
+        raise SystemExit("内置 MCP 校验失败，请恢复同一版本的 public.py 和 server.py。未执行请求。")
     frames = [
         dict(
             id=1,
@@ -66,7 +70,7 @@ def run(name, args):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("name", choices=TOOLS)
     p.add_argument("--instId")
     p.add_argument("--instFamily")
