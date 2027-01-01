@@ -7,17 +7,29 @@ import subprocess
 import sys
 
 SERVER = Path(__file__).resolve().with_name("server.py")
-PIN = "7228ee5841b64c4fde028d5ec6ffca8f1b9cb3e5d2bc6e1bc3adadde58a20d1a"
+PINS = {
+    "server.py": "e027ca55c021b65c0e9c35480b20daf00119e15a644ff94c33faad6f761bb2b2",
+    "gateway.py": "367272b175ec1930eb84e2f35b744c616488a106cc26e1e5c6e342f91bf6c451",
+    "transport.py": "0d409f2d000f6c69f36d579ce0aa5e959edeb6f24bdd29530db525c02dba8818",
+    "endpoints.json": "971660468bfcc5d1ec2dfc7a1c5785c09d91d20d449da96e10869dba1eb44cc8",
+}
 TOOLS = "catalog time instrument ticker books candles trades funding_rate funding_history open_interest mark_price price_limit".split()
 
 
+def check_sources():
+    for name, pin in PINS.items():
+        file = SERVER.with_name(name)
+        if (
+            file.is_symlink()
+            or not file.is_file()
+            or hashlib.sha256(file.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            != pin
+        ):
+            raise SystemExit("MCP 2.0.0 文件不匹配，请恢复完整目录。未执行请求。")
+
+
 def run(name, args):
-    try:
-        source = SERVER.read_bytes().replace(b"\r\n", b"\n")
-    except OSError:
-        raise SystemExit("无法读取内置 scripts/server.py，请完整安装 htx-v6-api 目录。")
-    if SERVER.is_symlink() or hashlib.sha256(source).hexdigest() != PIN:
-        raise SystemExit("内置 MCP 校验失败，请恢复同一版本的 public.py 和 server.py。未执行请求。")
+    check_sources()
     frames = [
         dict(
             id=1,
@@ -46,7 +58,10 @@ def run(name, args):
             check=True,
         )
         init, reply = [json.loads(line) for line in proc.stdout.splitlines()]
-        if init["result"]["serverInfo"]["name"] != "htx-v6-public" or reply["id"] != 2:
+        if (
+            init["result"]["serverInfo"] != {"name": "htx-v6", "version": "2.0.0"}
+            or reply["id"] != 2
+        ):
             raise SystemExit("MCP 返回身份或请求 ID 不匹配")
         if "error" in reply:
             raise SystemExit(reply["error"]["message"])
