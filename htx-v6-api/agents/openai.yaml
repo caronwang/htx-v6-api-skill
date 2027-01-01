@@ -1,4 +1,4 @@
 interface:
   display_name: "HTX V6 API"
-  short_description: "核对 HTX 统一账户接口，查询公开行情，排查鉴权与限速问题并执行只读验收"
+  short_description: "使用 HTX V6 MCP 2.0.0 查询行情、预览交易并验收 REST 与 WebSocket 接口"
   default_prompt: "使用 $htx-v6-api 验收模拟盘 BTC-USDT-PERP 行情与资金费率，列出证据和未验证项。"
